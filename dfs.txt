@@ -1,0 +1,439 @@
+#include <bits/stdc++.h>
+#include <omp.h>
+#include <chrono>
+
+using namespace std;
+using namespace std::chrono;
+
+class TreeNode {
+public:
+    int val;
+    TreeNode *left, *right;  
+
+    TreeNode(int v) { 
+        val = v;
+        left = right = NULL;
+    }
+};
+
+class BinaryTree {
+public:
+    TreeNode* root;
+
+    BinaryTree(int val) {
+        root = new TreeNode(val);
+    }
+
+    // SERIAL BFS
+    void serial_bfs() {
+
+        if (!root)
+            return;
+
+        queue<TreeNode*> q;
+        q.push(root);
+
+        while (!q.empty()) {
+
+            TreeNode* node = q.front();
+            q.pop();
+
+            // Heavy computation
+            for(int j = 0; j < 100000; j++) {
+                volatile int x = j * j;
+            }
+
+            if(node->left)
+                q.push(node->left);
+
+            if(node->right)
+                q.push(node->right);
+        }
+    }
+
+    // SERIAL DFS
+    void serial_dfs() {
+
+        if (!root)
+            return;
+
+        stack<TreeNode*> s;
+        s.push(root);
+
+        while (!s.empty()) {
+
+            TreeNode* node = s.top();
+            s.pop();
+
+
+            if(node->right)
+                s.push(node->right);
+
+            if(node->left)
+                s.push(node->left);
+        }
+    }
+
+    // PARALLEL BFS
+    void parallel_bfs(int nodes) {
+
+        // Small input -> serial
+        if(nodes < 1000) {
+            serial_bfs();
+            return;
+        }
+
+        if (!root)
+            return;
+
+        queue<TreeNode*> q;
+        q.push(root);
+
+        while (!q.empty()) {
+
+            int level_size = q.size();
+
+#pragma omp parallel for
+            for(int i = 0; i < level_size; i++) {
+
+                TreeNode* node = NULL;
+
+#pragma omp critical
+                {
+                    if(!q.empty()) {
+                        node = q.front();
+                        q.pop();
+                    }
+                }
+
+//                 // Parallel computation
+// #pragma omp parallel for
+//                 for(int j = 0; j < 100000; j++) {
+//                     volatile int x = j * j;
+//                 }
+
+#pragma omp critical
+                {
+                    if(node && node->left)
+                        q.push(node->left);
+
+                    if(node && node->right)
+                        q.push(node->right);
+                }
+            }
+        }
+    }
+
+    void parallel_dfs() {
+    if (!root)
+        return;
+
+    cout << "Parallel DFS of Tree:" << endl;
+
+    stack<TreeNode*> s;
+    s.push(root);
+
+    while (!s.empty()) {
+        TreeNode* node;
+
+        #pragma omp critical
+        {
+            node = s.top();
+            s.pop();
+           
+        }
+
+        #pragma omp critical
+        {
+            if (node->right)
+                s.push(node->right);
+
+            if (node->left)
+                s.push(node->left);
+        }
+    }
+
+    cout << endl;
+}
+};
+
+int main() {
+
+    int n;
+
+    cout << "Enter number of nodes: ";
+    cin >> n;
+
+    vector<TreeNode*> nodes(n + 1);
+
+    // Create nodes
+    for(int i = 1; i <= n; i++) {
+        nodes[i] = new TreeNode(i);
+    }
+
+    // Create binary tree
+    for(int i = 1; i <= n; i++) {
+
+        if(2 * i <= n)
+            nodes[i]->left = nodes[2 * i];
+
+        if(2 * i + 1 <= n)
+            nodes[i]->right = nodes[2 * i + 1];
+    }
+
+    BinaryTree tree(1);
+    tree.root = nodes[1];
+
+    // SERIAL BFS
+    double start1 = omp_get_wtime();
+
+    tree.serial_bfs();
+
+    double end1 = omp_get_wtime();
+
+    cout << "Serial BFS Time: "
+         << (end1 - start1) * 1000
+         << " ms\n";
+
+    // SERIAL DFS
+    double start2 = omp_get_wtime();
+
+    tree.serial_dfs();
+
+    double end2 = omp_get_wtime();
+
+    cout << "Serial DFS Time: "
+         << (end2 - start2) * 1000
+         << " ms\n";
+
+    // PARALLEL BFS
+    double start3 = omp_get_wtime();
+
+    tree.parallel_bfs(n);
+
+    double end3 = omp_get_wtime();
+
+    cout << "Parallel BFS Time: "
+         << (end3 - start3) * 1000
+         << " ms\n";
+
+    // PARALLEL DFS
+    double start4 = omp_get_wtime();
+
+    tree.parallel_dfs();
+
+    double end4 = omp_get_wtime();
+
+    cout << "Parallel DFS Time: "
+         << (end4 - start4) * 1000
+         << " ms\n";
+
+    return 0;
+}
+
+
+// #include <bits/stdc++.h>
+// #include <omp.h>
+// #include <chrono>
+// using namespace std;
+// using namespace std::chrono;
+
+// class TreeNode {
+// public:
+//   int val;
+//   TreeNode *right, *left;
+
+//   TreeNode(int v) {
+//     val = v;
+//     left = right = NULL;
+//   }
+// };
+
+// class BinaryTree {
+// public:
+//   TreeNode *root;
+
+//   BinaryTree(int rootVal) {
+//     root = new TreeNode(rootVal);
+//   }
+
+//   // SERIAL BFS
+//   void serial_bfs() {
+//     if (!root) return;
+
+//     queue<TreeNode*> q;
+//     q.push(root);
+
+//     while (!q.empty()) {
+//       TreeNode* node = q.front();
+//       q.pop();
+
+//       // comment printing for fair timing if needed
+//       // cout << node->val << " ";
+
+//       if (node->left) q.push(node->left);
+//       if (node->right) q.push(node->right);
+      
+//     }
+//   }
+
+//   // 🔹 SERIAL DFS
+//   void serial_dfs() {
+//     if (!root) return;
+
+//     stack<TreeNode*> s;
+//     s.push(root);
+
+//     while (!s.empty()) {
+//       TreeNode* node = s.top();
+//       s.pop();
+
+//       // cout << node->val << " ";
+
+//       if (node->right) s.push(node->right);
+//       if (node->left) s.push(node->left);
+//     }
+//   }
+
+//   // 🔹 PARALLEL BFS
+//   void parallel_bfs() {
+//     if (!root) return;
+
+//     queue<TreeNode*> q;
+//     q.push(root);
+
+//     while (!q.empty()) {
+//       int level_size = q.size();
+
+// #pragma omp parallel for
+//       for (int i = 0; i < level_size; i++) {
+//         TreeNode* node = NULL;
+
+// #pragma omp critical
+//         {
+//           if (!q.empty()) {
+//             node = q.front();
+//             q.pop();
+//           }
+//         }
+
+// #pragma omp critical
+//         {
+//           if (node && node->left)
+//             q.push(node->left);
+//           if (node && node->right)
+//             q.push(node->right);
+//         }
+//       }
+//     }
+//   }
+
+//   // 🔹 PARALLEL DFS
+//   void parallel_dfs() {
+//     if (!root) return;
+
+//     stack<TreeNode*> s;
+//     s.push(root);
+
+// #pragma omp parallel
+//     {
+//       while (true) {
+//         TreeNode* node = NULL;
+
+// #pragma omp critical
+//         {
+//           if (!s.empty()) {
+//             node = s.top();
+//             s.pop();
+//           }
+//         }
+
+//         if (!node) break;
+
+// #pragma omp parallel sections
+//         {
+// #pragma omp section
+//           {
+//             if (node->left) {
+// #pragma omp critical
+//               s.push(node->left);
+//             }
+//           }
+
+// #pragma omp section
+//           {
+//             if (node->right) {
+// #pragma omp critical
+//               s.push(node->right);
+//             }
+//           }
+//         }
+//       }
+//     }
+//   }
+// };
+
+// int main() {
+//   BinaryTree tree(1);
+
+//   // Creating tree
+// int n;
+// cout << "Enter number of nodes: ";
+// cin >> n;
+
+// vector<TreeNode*> nodes(n + 1);
+
+// for(int i = 1; i <= n; i++) {
+//     nodes[i] = new TreeNode(i);
+// }
+
+// tree.root = nodes[1];
+
+// for(int i = 1; i <= n; i++) {
+
+//     int leftIndex = 2 * i;
+//     int rightIndex = 2 * i + 1;
+
+//     if(leftIndex <= n)
+//         nodes[i]->left = nodes[leftIndex];
+
+//     if(rightIndex <= n)
+//         nodes[i]->right = nodes[rightIndex];
+// }
+
+//   // 🔹 SERIAL BFS
+//   auto start1 = high_resolution_clock::now();
+//   tree.serial_bfs();
+//   auto end1 = high_resolution_clock::now();
+//   cout << "Serial BFS Time: "
+//        << duration_cast<microseconds>(end1 - start1).count()
+//        << " microseconds\n";
+
+//   // 🔹 SERIAL DFS
+//   auto start2 = high_resolution_clock::now();
+//   tree.serial_dfs();
+//   auto end2 = high_resolution_clock::now();
+//   cout << "Serial DFS Time: "
+//        << duration_cast<microseconds>(end2 - start2).count()
+//        << " microseconds\n";
+
+//   // 🔹 PARALLEL BFS
+//   auto start3 = high_resolution_clock::now();
+//   tree.parallel_bfs();
+//   auto end3 = high_resolution_clock::now();
+//   cout << "Parallel BFS Time: "
+//        << duration_cast<microseconds>(end3 - start3).count()
+//        << " microseconds\n";
+
+//   // 🔹 PARALLEL DFS
+//   auto start4 = high_resolution_clock::now();
+//   tree.parallel_dfs();
+//   auto end4 = high_resolution_clock::now();
+//   cout << "Parallel DFS Time: "
+//        << duration_cast<microseconds>(end4 - start4).count()
+//        << " microseconds\n";
+
+//   return 0;
+// }
+
+

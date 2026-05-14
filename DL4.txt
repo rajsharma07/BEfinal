@@ -1,0 +1,106 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+from sklearn.preprocessing import MinMaxScaler
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import LSTM, Dense
+
+# Load Dataset
+df = pd.read_csv("goog.csv")
+
+print(df.head())
+
+# Select Close Column
+data = df['Close']
+
+# Scaling
+scaler = MinMaxScaler()
+
+data = scaler.fit_transform(
+    np.array(data).reshape(-1,1)
+)
+
+# Train Test Split
+train_size = int(len(data) * 0.8)
+
+train_data = data[:train_size]
+test_data = data[train_size:]
+
+# Create Dataset
+def create_dataset(data, step=4):
+
+    X = []
+    y = []
+
+    for i in range(len(data) - step):
+
+        X.append(data[i:i+step])
+
+        y.append(data[i+step])
+
+    return np.array(X), np.array(y)
+
+x_train, y_train = create_dataset(train_data)
+x_test, y_test = create_dataset(test_data)
+
+print("x_train shape :", x_train.shape)
+print("y_train shape :", y_train.shape)
+
+# Build Model
+model = Sequential()
+
+model.add(
+    LSTM(
+        50,
+        input_shape=(4,1)
+    )
+)
+
+model.add(Dense(1))
+
+# Compile
+model.compile(
+    optimizer='adam',
+    loss='mean_squared_error'
+)
+
+# Train
+model.fit(
+    x_train,
+    y_train,
+    epochs=50,
+    batch_size=16
+)
+
+# Evaluate
+loss = model.evaluate(x_test, y_test)
+
+print("\nTest Loss :", loss)
+
+# Prediction
+y_pred = model.predict(x_test)
+
+# Inverse Transform
+y_pred = scaler.inverse_transform(y_pred)
+
+y_test = scaler.inverse_transform(y_test)
+
+# Plot Final Graph
+plt.figure(figsize=(10,5))
+
+plt.plot(y_pred, label="Predicted")
+
+plt.plot(y_test, label="Actual")
+
+plt.title("Google Stock Price Prediction")
+
+plt.xlabel("Days")
+
+plt.ylabel("Stock Price")
+
+plt.legend()
+
+plt.show() 
+
+DL 4

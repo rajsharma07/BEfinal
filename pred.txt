@@ -1,0 +1,136 @@
+#include <bits/stdc++.h>
+#include <omp.h>
+#include <chrono>
+using namespace std;
+using namespace std::chrono;
+
+// Sequential
+int minval_sequential(const vector<int> &arr) {
+    int minval = arr[0];
+    for (int val : arr)
+        if (val < minval) minval = val;
+    return minval;
+}
+
+int maxval_sequential(const vector<int> &arr) {
+    int maxval = arr[0];
+    for (int val : arr)
+        if (val > maxval) maxval = val;
+    return maxval;
+}
+
+int sum_sequential(const vector<int> &arr) {
+    int sum = 0;
+    for (int val : arr)
+        sum += val;
+    return sum;
+}
+
+double average_sequential(const vector<int> &arr) {
+    return (double)sum_sequential(arr) / arr.size();
+}
+
+// Parallel
+int minval_parallel(const vector<int> &arr) {
+    int minval = INT_MAX;
+    #pragma omp parallel for reduction(min:minval)
+    for (int i = 0; i < arr.size(); i++) {
+        if (arr[i] < minval)
+            minval = arr[i];
+    }
+    return minval;
+}
+
+int maxval_parallel(const vector<int> &arr) {
+    int maxval = INT_MIN;
+    #pragma omp parallel for reduction(max:maxval)
+    for (int i = 0; i < arr.size(); i++) {
+        if (arr[i] > maxval)
+            maxval = arr[i];
+    }
+    return maxval;
+}
+
+int sum_parallel(const vector<int> &arr) {
+    int sum = 0;
+    #pragma omp parallel for reduction(+:sum)
+    for (int i = 0; i < arr.size(); i++) {
+        sum += arr[i];
+    }
+    return sum;
+}
+
+double average_parallel(const vector<int> &arr) {
+    return (double)sum_parallel(arr) / arr.size();
+}
+
+int main() {
+    int n = 1000000; // bigger input for real comparison
+    vector<int> arr(n);
+
+    for (int i = 0; i < n; i++)
+        arr[i] = i + 1;
+
+    double start, stop;
+
+// Sequential
+start = omp_get_wtime();
+int min_seq = minval_sequential(arr);
+stop = omp_get_wtime();
+double t_min_seq = stop - start;
+
+start = omp_get_wtime();
+int max_seq = maxval_sequential(arr);
+stop = omp_get_wtime();
+double t_max_seq = stop - start;
+
+start = omp_get_wtime();
+int sum_seq = sum_sequential(arr);
+stop = omp_get_wtime();
+double t_sum_seq = stop - start;
+
+start = omp_get_wtime();
+double avg_seq = average_sequential(arr);
+stop = omp_get_wtime();
+double t_avg_seq = stop - start;
+
+
+// Parallel
+start = omp_get_wtime();
+int min_par = minval_parallel(arr);
+stop = omp_get_wtime();
+double t_min_par = stop - start;
+
+start = omp_get_wtime();
+int max_par = maxval_parallel(arr);
+stop = omp_get_wtime();
+double t_max_par = stop - start;
+
+start = omp_get_wtime();
+int sum_par = sum_parallel(arr);
+stop = omp_get_wtime();
+double t_sum_par = stop - start;
+
+start = omp_get_wtime();
+double avg_par = average_parallel(arr);
+stop = omp_get_wtime();
+double t_avg_par = stop - start;
+
+
+// Output
+cout << "\n--- Sequential ---\n";
+cout << "Min: " << min_seq << " Time: " << t_min_seq << " seconds\n";
+cout << "Max: " << max_seq << " Time: " << t_max_seq << " seconds\n";
+cout << "Sum: " << sum_seq << " Time: " << t_sum_seq << " seconds\n";
+cout << "Avg: " << avg_seq << " Time: " << t_avg_seq << " seconds\n";
+
+cout << "\n--- Parallel ---\n";
+cout << "Min: " << min_par << " Time: " << t_min_par << " seconds\n";
+cout << "Max: " << max_par << " Time: " << t_max_par << " seconds\n";
+cout << "Sum: " << sum_par << " Time: " << t_sum_par << " seconds\n";
+cout << "Avg: " << avg_par << " Time: " << t_avg_par << " seconds\n";
+
+return 0;
+}
+
+

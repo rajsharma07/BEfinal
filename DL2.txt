@@ -1,0 +1,85 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Read dataset
+df = pd.read_csv('letter-recognition.data')
+
+# Features and target
+X = df.drop('T', axis=1).values
+y = df['T'].values
+
+# Encode labels
+from sklearn.preprocessing import LabelEncoder
+encoder = LabelEncoder()
+y = encoder.fit_transform(y)
+
+# Split dataset
+from sklearn.model_selection import train_test_split
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2
+)
+
+# Scale data
+from sklearn.preprocessing import StandardScaler
+
+scaler = StandardScaler()
+
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+# Import TensorFlow
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense
+
+# Create model
+model = Sequential()
+
+# Add layers
+model.add(Dense(64, activation='relu', input_shape=(16,)))
+model.add(Dense(32, activation='relu'))
+model.add(Dense(26, activation='softmax'))
+
+# Compile model
+model.compile(
+    optimizer='adam',
+    loss='sparse_categorical_crossentropy',
+    metrics=['accuracy']
+)
+
+# Train model
+history = model.fit(
+    X_train,
+    y_train,
+    epochs=10,
+    validation_data=(X_test, y_test)
+)
+
+# Evaluate model
+metrics = model.evaluate(X_test, y_test)
+
+# Print accuracy
+print("Accuracy:", metrics[1])
+
+# Predict first sample
+prediction = model.predict(X_test[0:1])
+
+# Get predicted class
+predicted_class = np.argmax(prediction)
+
+# Convert number to letter
+predicted_letter = encoder.inverse_transform([predicted_class])
+
+# Print predicted letter
+print("Predicted Letter:", predicted_letter)
+
+# Plot accuracy graph
+plt.plot(history.history['accuracy'])
+plt.plot(history.history['val_accuracy'])
+
+# Show graph
+plt.show() 
+

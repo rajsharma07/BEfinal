@@ -1,0 +1,75 @@
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+
+# Loads the dataset from Google Drive using pandas.
+df = pd.read_csv('HousingData.csv')
+
+df.head()
+
+# Check null values
+df.isnull().sum()
+
+# Fills missing values in the 'rm' column with the mean of that column.
+# df['RM'].fillna(df['RM'].mean())
+df = df.fillna(df.mean(numeric_only=True))
+
+df.isnull().sum()
+
+# Splits the dataset into:
+# x: Features
+# y: Target variable
+
+x = df.drop('MEDV', axis=1)
+y = df['MEDV']
+
+# Splits data into training and testing sets for model training and evaluation.
+from sklearn.model_selection import train_test_split
+
+x_train, x_test, y_train, y_test = train_test_split(x, y)
+
+# Scale the feature values between 0 and 1 using MinMaxScaler
+from sklearn.preprocessing import MinMaxScaler
+
+scaler = MinMaxScaler()
+
+x_train = scaler.fit_transform(x_train)
+x_test = scaler.transform(x_test)
+
+# Create a neural network
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense, Dropout
+
+model = Sequential()
+
+# One hidden layer with ReLU activation
+model.add(Dense(128, activation='relu'))
+
+# One output layer with linear activation (for regression)
+model.add(Dense(1, activation='linear'))
+
+# Compiles the model
+model.compile(loss='mae', optimizer='adam', metrics=['mse', 'mae'])
+
+# Trains the model on the training data for 50 epochs
+model.fit(x_train, y_train, epochs=50)
+
+# Evaluates the model’s performance on the test data
+metrics = model.evaluate(x_test, y_test)
+
+print(metrics)
+
+# Use the trained model to make predictions on the test data
+y_pred = model.predict(x_test)
+
+# Reshapes the actual target values for comparison with predictions
+y_test = np.array(y_test).reshape(-1, 1)
+
+# Plots the actual vs predicted values of medv
+plt.plot(y_test, label='Actual')
+plt.plot(y_pred, label='Predicted')
+
+plt.legend()
+plt.show()
+
